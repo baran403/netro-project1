@@ -172,6 +172,48 @@ export class MemStorage implements IStorage {
         client: 'Ege Su Ürünleri A.Ş.',
         featured: false,
         completionDate: '2021'
+      },
+      {
+        id: '7',
+        title: 'İzmir Teknoloji Geliştirme Merkezi',
+        slug: 'izmir-teknoloji-gelistirme-merkezi',
+        description: 'Ar-Ge odaklı teknoloji şirketleri için tasarlanan modern ve akıllı ofis kompleksi.',
+        location: 'İzmir, Türkiye',
+        category: 'ongoing',
+        projectType: 'commercial',
+        images: ['https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3'],
+        area: '35.000 m²',
+        client: 'İzmir Teknoloji Geliştirme A.Ş.',
+        featured: true,
+        completionDate: '2024'
+      },
+      {
+        id: '8',
+        title: 'Bursa Otomotiv Endüstri Merkezi',
+        slug: 'bursa-otomotiv-endustri-merkezi',
+        description: 'Otomotiv sektörü için entegre üretim tesisi ve lojistik merkezi.',
+        location: 'Bursa, Türkiye',
+        category: 'ongoing',
+        projectType: 'industrial',
+        images: ['https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3'],
+        area: '55.000 m²',
+        client: 'Bursa Otomotiv Sanayi A.Ş.',
+        featured: false,
+        completionDate: '2025'
+      },
+      {
+        id: '9',
+        title: 'Antalya Marina Lüks Konut Projesi',
+        slug: 'antalya-marina-luks-konut-projesi',
+        description: 'Deniz manzaralı lüks konutlar ve sosyal yaşam alanları.',
+        location: 'Antalya, Türkiye',
+        category: 'ongoing',
+        projectType: 'residential',
+        images: ['https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?ixlib=rb-4.0.3'],
+        area: '28.000 m²',
+        client: 'Antalya Marina A.Ş.',
+        featured: true,
+        completionDate: '2025'
       }
     ];
 
