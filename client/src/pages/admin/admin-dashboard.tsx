@@ -17,8 +17,10 @@ import {
   Newspaper,
   Award,
   User,
-  Calendar
+  Calendar,
+  ArrowRight
 } from "lucide-react";
+import { Link } from "wouter";
 import { AdminContentEditor } from "./content-editor";
 import { AdminMediaManager } from "./media-manager";
 
@@ -140,6 +142,12 @@ export function AdminDashboard() {
               <User className="w-4 h-4" />
               <span>Hoş geldin, {session?.username}</span>
             </div>
+            <Link href="/admin/cms">
+              <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white">
+                <ArrowRight className="w-4 h-4 mr-2" />
+                Yeni CMS Panel
+              </Button>
+            </Link>
             <Button 
               variant="outline" 
               size="sm" 

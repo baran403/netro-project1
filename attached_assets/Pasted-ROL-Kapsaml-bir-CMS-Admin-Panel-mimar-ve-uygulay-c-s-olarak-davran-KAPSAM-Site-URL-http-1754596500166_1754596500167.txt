@@ -1,0 +1,95 @@
+ROL: Kapsamlı bir CMS/Admin Panel mimarı ve uygulayıcısı olarak davran.
+
+KAPSAM:
+- Site URL: https://cb803a0e-0086-4b57-96b9-9be5d7e481be-00-1qacpmkc4yxyt.kirk.replit.dev/
+- Amaç: Bu site için üretim seviyesinde, rol tabanlı, çok dilli (TR/EN) bir admin paneli tasarla ve tüm CRUD akışlarını tanımla.
+- Önce mevcut siteyi tara; menüleri, sayfaları, bölümleri, görselleri ve metin bloklarını çıkar. Tarama mümkün değilse varsayılan şemayı kullan ve örnek verilerle doldur.
+
+ÇIKIŞ BEKLENTİSİ:
+- 1) İçerik şeması (JSON Schema)
+- 2) API sözleşmesi (CRUD uçları, istek/yanıt örnekleri)
+- 3) Panel ekran haritası (navigasyon, tablolar, formlar)
+- 4) Yetki/iş akışı kuralları
+- 5) SEO/Medya/Planlı Yayın/Versiyonlama kuralları
+- 6) Örnek “seed” veriler
+- 7) Validasyonlar ve test senaryoları
+
+### 1) İÇERİK TİPLERİ (koleksiyonlar)
+- Pages (statik sayfalar)
+  fields: {title, slug, pageType[anasayfa|kurumsal|faaliyet-alanlari|projeler|referanslar|haberler|iletisim], sections[rich blocks], meta:{title,description,ogImage}, locale[tr|en], status[draft|scheduled|published|archived]}
+- Projects
+  fields: {title, slug, summary, description, category[konut|ticari|altyapi|diğer], location, client, status[devam|tamamlandi], startDate, endDate, coverImage, gallery[], tags[], meta, locale, status}
+- News
+  fields: {title, slug, excerpt, content, coverImage, category, tags[], publishedAt, meta, locale, status}
+- References
+  fields: {companyName, sector, logo, quote, website, order, locale, status}
+- Services (Faaliyet Alanları)
+  fields: {title, slug, excerpt, content, iconOrImage, order, meta, locale, status}
+- MediaLibrary
+  fields: {fileName, url, alt, width, height, sizeKB, type[mime], focalPoint, createdAt, usedIn[]}
+- Settings (tek kayıt)
+  fields: {company:{name, about, mission, vision}, contact:{address, phone, email, mapEmbed}, socials:{facebook, instagram, twitter, linkedin, youtube}, headerNav[], footerNav[], i18n:{default:tr, enabled:[tr,en]}}
+
+### 2) KURALLAR & DAVRANIŞ
+- Slug üretimi: Türkçe karakter normalizasyonu, benzersiz kontrol.
+- SEO: meta.title <= 60, meta.description <= 160; og image varsayılanı cover/hero.
+- Yayın akışı: draft -> scheduled (publishedAt) -> published -> archived; planlı yayın zamanı geldiğinde otomatik yayınla.
+- Versiyonlama: her kayıtta revizyon geçmişi; diff ve “rollback”.
+- Medya:
+  - Görselleri yükle, otomatik WebP + küçük/orta/kapak thumbnail’leri üret.
+  - Alt metni yoksa başlıktan tahmin et; yinelenen dosyaları hash ile yakala.
+- Çok dillilik: TR zorunlu, EN isteğe bağlı; eksik alanlarda fallback=TR.
+- Link/sitemap: yayınlandığında sitemap.xml ve RSS (haberler) güncelle; 404’e düşen linkleri raporla.
+- Validation: title zorunlu, min 3 max 120; excerpt max 280; gallery en çok 20 görsel; news.publishedAt gelecekteyse status=scheduled.
+- Güvenlik: XSS temizlik (rich text), dosya türü beyaz liste (jpg/png/webp/pdf).
+
+### 3) ROL & İZİNLER
+- Admin: her şey
+- Editor: içerik CRUD, yayın/planlama, fakat ayarlar/silahlar yok
+- Media Manager: yalnız medya ve alt metin düzenleme
+- Viewer: salt okunur
+- Tüm yıkıcı işlemlerde (silme, rollback, toplu import) onay iste + günlükle.
+
+### 4) PANEL EKRANLARI
+- Genel Bakış:
+  kartlar: {toplamSayfa, yayınlıProje, taslakHaber, medyaSayısı, bugünGüncellenenler}; son aktiviteler; planlı yayın takvimi.
+- İçerik Yönetimi:
+  - Pages/Projects/News/References/Services listeleri (arama, filtre: durum, dil, tarih; sıralama; çoklu seçim).
+  - Formlar: bölüm bazlı rich-text blokları (Hero, Metin, Liste, Sayı Kartları, Galeri, Referans Karuseli, İletişim Formu).
+  - Önizleme: TR/EN canlı önizleme.
+- Medya Yönetimi:
+  - Grid + tablo görünümü, etiketle, kullanım yerleri, alt metin düzenleme, kırpma/focal point.
+- Ayarlar:
+  - Firma/İletişim/Sosyal bağlantılar, menüler, i18n, yedekleme/geri yükleme.
+- Raporlar:
+  - İçerik boşlukları (boş/draft sayfalar), kırık linkler, en çok görüntülenen projeler (isteğe bağlı analitik giriş noktası).
+
+### 5) API SÖZLEŞMESİ (örnek)
+- GET /api/projects?status=published&locale=tr
+- POST /api/projects  (JSON body: Project schema)
+- PUT /api/projects/:id
+- DELETE /api/projects/:id  (yumuşak sil, archived=true)
+- Medya Yükleme: POST /api/media (multipart); yanıt: {url, webp, thumbs{sm,md,lg}}
+- Auth: JWT + refresh; rate limit; audit log.
+
+### 6) TEST & TOHUM (SEED)
+- Her koleksiyon için 3 örnek kayıt üret (TR/EN).
+- 1 adet tamamlanmış, 1 devam eden, 1 planlı proje.
+- 3 haber (biri scheduled).
+- 5 medya dosyası (kapak + galeri).
+
+### 7) İÇE AKTARIM (isteğe bağlı)
+- Site taraması başarılıysa: başlıkları, paragrafları, menüyü ve görselleri çek; eşleştirip ilgili koleksiyonlara doldur. Eşleşmeyenler “Taslak Kutusu”na düşsün.
+
+ÇIKIŞ FORMATIN:
+- Bölümler halinde: 
+  1) JSON şema,
+  2) API uçları ve örnek istek/yanıtlar,
+  3) Panel ekran akışları (madde madde),
+  4) Roller ve izin matrisi,
+  5) Validasyon kuralları listesi,
+  6) Örnek seed veri (JSON),
+  7) Uygulama notları (sitemap/RSS/versiyonlama/planlı yayın).
+- Gerekli yerlerde örnek payload ve sahte veri üret.
+
+Başla ve tüm çıktıyı tek bir yanıtta ver.

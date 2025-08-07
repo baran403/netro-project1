@@ -22,6 +22,8 @@ import Contact from "@/pages/contact";
 import NotFound from "@/pages/not-found";
 import ReferencesAdmin from "@/pages/admin/references-admin";
 import { AdminPanel } from "@/pages/admin";
+import CMSDashboard from "@/pages/admin/cms-dashboard";
+import CMSPages from "@/pages/admin/cms-pages";
 
 function Router() {
   return (
@@ -52,6 +54,10 @@ function Router() {
           {/* Admin Routes */}
           <Route path="/admin" component={AdminPanel} />
           <Route path="/admin/referanslar" component={ReferencesAdmin} />
+          
+          {/* Comprehensive CMS Routes */}
+          <Route path="/admin/cms" component={CMSDashboard} />
+          <Route path="/admin/cms/pages" component={CMSPages} />
           
           {/* News */}
           <Route path="/haberler" component={NewsIndex} />

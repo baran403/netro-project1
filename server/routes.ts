@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertContactSchema, insertReferencesConfigSchema, insertReferenceCardSchema, insertSiteContentSchema } from "@shared/schema";
 import { z } from "zod";
 import { authenticateAdmin, requireAuth, logoutAdmin, initializeAdminUser } from "./auth";
+import { registerCMSRoutes } from "./cms-routes";
 import multer from "multer";
 import path from "path";
 
@@ -32,6 +33,9 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize admin user on server start
   await initializeAdminUser();
+  
+  // Register comprehensive CMS routes
+  registerCMSRoutes(app);
   // Projects API
   app.get("/api/projects", async (req, res) => {
     try {
