@@ -117,6 +117,87 @@ export type InsertReferencesConfig = z.infer<typeof insertReferencesConfigSchema
 export type ReferenceCard = typeof referenceCards.$inferSelect;
 export type InsertReferenceCard = z.infer<typeof insertReferenceCardSchema>;
 
+// Admin authentication
+export const adminUsers = pgTable("admin_users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at").default(sql`now()`),
+});
+
+// Site content management for all pages
+export const siteContent = pgTable("site_content", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pageKey: text("page_key").notNull().unique(), // 'home', 'about', 'services', etc.
+  content: json("content").$type<{
+    meta?: {
+      title?: string;
+      description?: string;
+    };
+    hero?: {
+      title?: string;
+      subtitle?: string;
+      backgroundImage?: string;
+      ctaText?: string;
+      ctaLink?: string;
+    };
+    sections?: Array<{
+      id: string;
+      type: string;
+      title?: string;
+      content?: string;
+      image?: string;
+      imageAlt?: string;
+      items?: Array<any>;
+      settings?: Record<string, any>;
+    }>;
+  }>().notNull(),
+  updatedAt: timestamp("updated_at").default(sql`now()`),
+});
+
+// Media uploads management
+export const mediaUploads = pgTable("media_uploads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fileName: text("file_name").notNull(),
+  filePath: text("file_path").notNull(),
+  fileType: text("file_type").notNull(),
+  fileSize: text("file_size"),
+  altText: text("alt_text"),
+  pageKey: text("page_key"),
+  usageContext: text("usage_context"),
+  uploadedAt: timestamp("uploaded_at").default(sql`now()`),
+});
+
+// Admin sessions for authentication
+export const adminSessions = pgTable("admin_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  adminId: varchar("admin_id").notNull(),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").default(sql`now()`),
+});
+
+// Insert schemas
+export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSiteContentSchema = createInsertSchema(siteContent).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertMediaUploadSchema = createInsertSchema(mediaUploads).omit({
+  id: true,
+  uploadedAt: true,
+});
+
+export const insertAdminSessionSchema = createInsertSchema(adminSessions).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Keep existing user schema for compatibility
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -129,5 +210,14 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
 });
 
+// Types
+export type AdminUser = typeof adminUsers.$inferSelect;
+export type InsertAdminUser = z.infer<typeof insertAdminUserSchema>;
+export type SiteContent = typeof siteContent.$inferSelect;
+export type InsertSiteContent = z.infer<typeof insertSiteContentSchema>;
+export type MediaUpload = typeof mediaUploads.$inferSelect;
+export type InsertMediaUpload = z.infer<typeof insertMediaUploadSchema>;
+export type AdminSession = typeof adminSessions.$inferSelect;
+export type InsertAdminSession = z.infer<typeof insertAdminSessionSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;

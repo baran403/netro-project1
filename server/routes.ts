@@ -1,10 +1,37 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertContactSchema, insertReferencesConfigSchema, insertReferenceCardSchema } from "@shared/schema";
+import { insertContactSchema, insertReferencesConfigSchema, insertReferenceCardSchema, insertSiteContentSchema } from "@shared/schema";
 import { z } from "zod";
+import { authenticateAdmin, requireAuth, logoutAdmin, initializeAdminUser } from "./auth";
+import multer from "multer";
+import path from "path";
+
+// File upload setup
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, 'uploads/');
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    }
+  }),
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  },
+  limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize admin user on server start
+  await initializeAdminUser();
   // Projects API
   app.get("/api/projects", async (req, res) => {
     try {
@@ -199,6 +226,170 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Cards reordered successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to reorder reference cards" });
+    }
+  });
+
+  // === ADMIN AUTHENTICATION ROUTES ===
+  app.post("/api/admin/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ error: "Username and password required" });
+      }
+      
+      const token = await authenticateAdmin(username, password);
+      
+      if (!token) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      
+      res.json({ token, message: "Login successful" });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ error: "Login failed" });
+    }
+  });
+
+  app.post("/api/admin/logout", requireAuth, async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : '';
+      
+      if (token) {
+        await logoutAdmin(token);
+      }
+      
+      res.json({ message: "Logout successful" });
+    } catch (error) {
+      res.status(500).json({ error: "Logout failed" });
+    }
+  });
+
+  // Check authentication status
+  app.get("/api/admin/me", requireAuth, async (req, res) => {
+    const session = (req as any).adminSession;
+    res.json({ 
+      username: session.username,
+      adminId: session.adminId
+    });
+  });
+
+  // === ADMIN CONTENT MANAGEMENT ROUTES ===
+  
+  // Get all site content
+  app.get("/api/admin/content", requireAuth, async (req, res) => {
+    try {
+      const content = await storage.getAllSiteContent();
+      res.json(content);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch content" });
+    }
+  });
+
+  // Get specific page content
+  app.get("/api/admin/content/:pageKey", requireAuth, async (req, res) => {
+    try {
+      const { pageKey } = req.params;
+      const content = await storage.getSiteContent(pageKey);
+      res.json(content);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch page content" });
+    }
+  });
+
+  // Update specific page content
+  app.put("/api/admin/content/:pageKey", requireAuth, async (req, res) => {
+    try {
+      const { pageKey } = req.params;
+      const { content } = req.body;
+      
+      if (!content) {
+        return res.status(400).json({ error: "Content is required" });
+      }
+      
+      const updatedContent = await storage.updateSiteContent(pageKey, content);
+      res.json(updatedContent);
+    } catch (error) {
+      console.error("Update content error:", error);
+      res.status(500).json({ error: "Failed to update content" });
+    }
+  });
+
+  // === MEDIA UPLOAD ROUTES ===
+  
+  // Get media uploads
+  app.get("/api/admin/media", requireAuth, async (req, res) => {
+    try {
+      const { pageKey } = req.query;
+      const media = await storage.getMediaUploads(pageKey as string);
+      res.json(media);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch media" });
+    }
+  });
+
+  // Upload media file
+  app.post("/api/admin/media/upload", requireAuth, upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      
+      const { pageKey, usageContext, altText } = req.body;
+      
+      const mediaUpload = await storage.createMediaUpload({
+        fileName: req.file.originalname,
+        filePath: `/uploads/${req.file.filename}`,
+        fileType: req.file.mimetype,
+        fileSize: req.file.size.toString(),
+        altText: altText || '',
+        pageKey: pageKey || null,
+        usageContext: usageContext || null
+      });
+      
+      res.json(mediaUpload);
+    } catch (error) {
+      console.error("Media upload error:", error);
+      res.status(500).json({ error: "Failed to upload media" });
+    }
+  });
+
+  // Update media metadata
+  app.put("/api/admin/media/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { altText, pageKey, usageContext } = req.body;
+      
+      const updatedMedia = await storage.updateMediaUpload(id, {
+        altText,
+        pageKey,
+        usageContext
+      });
+      
+      if (!updatedMedia) {
+        return res.status(404).json({ error: "Media not found" });
+      }
+      
+      res.json(updatedMedia);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update media" });
+    }
+  });
+
+  // Delete media
+  app.delete("/api/admin/media/:id", requireAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteMediaUpload(id);
+      
+      if (!success) {
+        return res.status(404).json({ error: "Media not found" });
+      }
+      
+      res.json({ message: "Media deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete media" });
     }
   });
 

@@ -1,4 +1,21 @@
-import { type User, type InsertUser, type Project, type InsertProject, type News, type InsertNews, type Contact, type InsertContact, type ReferencesConfig, type InsertReferencesConfig, type ReferenceCard, type InsertReferenceCard } from "@shared/schema";
+import { 
+  type User, 
+  type InsertUser, 
+  type Project, 
+  type InsertProject, 
+  type News, 
+  type InsertNews, 
+  type Contact, 
+  type InsertContact, 
+  type ReferencesConfig, 
+  type InsertReferencesConfig, 
+  type ReferenceCard, 
+  type InsertReferenceCard,
+  type SiteContent,
+  type InsertSiteContent,
+  type MediaUpload,
+  type InsertMediaUpload
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -32,6 +49,17 @@ export interface IStorage {
   updateReferenceCard(id: string, card: Partial<InsertReferenceCard>): Promise<ReferenceCard | undefined>;
   deleteReferenceCard(id: string): Promise<boolean>;
   reorderReferenceCards(ids: string[]): Promise<boolean>;
+  
+  // Site content methods for admin panel
+  getSiteContent(pageKey: string): Promise<SiteContent | undefined>;
+  updateSiteContent(pageKey: string, content: InsertSiteContent['content']): Promise<SiteContent>;
+  getAllSiteContent(): Promise<SiteContent[]>;
+  
+  // Media upload methods
+  getMediaUploads(pageKey?: string): Promise<MediaUpload[]>;
+  createMediaUpload(upload: InsertMediaUpload): Promise<MediaUpload>;
+  updateMediaUpload(id: string, upload: Partial<InsertMediaUpload>): Promise<MediaUpload | undefined>;
+  deleteMediaUpload(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -41,6 +69,8 @@ export class MemStorage implements IStorage {
   private contacts: Map<string, Contact>;
   private referencesConfig: ReferencesConfig | undefined;
   private referenceCards: Map<string, ReferenceCard>;
+  private siteContent: Map<string, SiteContent>;
+  private mediaUploads: Map<string, MediaUpload>;
 
   constructor() {
     this.users = new Map();
@@ -48,6 +78,8 @@ export class MemStorage implements IStorage {
     this.news = new Map();
     this.contacts = new Map();
     this.referenceCards = new Map();
+    this.siteContent = new Map();
+    this.mediaUploads = new Map();
     
     // Initialize with sample data
     this.initializeData();
@@ -495,6 +527,61 @@ export class MemStorage implements IStorage {
     } catch {
       return false;
     }
+  }
+
+  // Site content methods for admin panel
+  async getSiteContent(pageKey: string): Promise<SiteContent | undefined> {
+    return this.siteContent.get(pageKey);
+  }
+
+  async updateSiteContent(pageKey: string, content: InsertSiteContent['content']): Promise<SiteContent> {
+    const existing = this.siteContent.get(pageKey);
+    const siteContent: SiteContent = {
+      id: existing?.id || randomUUID(),
+      pageKey,
+      content,
+      updatedAt: new Date(),
+    };
+    
+    this.siteContent.set(pageKey, siteContent);
+    return siteContent;
+  }
+
+  async getAllSiteContent(): Promise<SiteContent[]> {
+    return Array.from(this.siteContent.values());
+  }
+
+  // Media upload methods
+  async getMediaUploads(pageKey?: string): Promise<MediaUpload[]> {
+    const uploads = Array.from(this.mediaUploads.values());
+    if (pageKey) {
+      return uploads.filter(upload => upload.pageKey === pageKey);
+    }
+    return uploads;
+  }
+
+  async createMediaUpload(upload: InsertMediaUpload): Promise<MediaUpload> {
+    const mediaUpload: MediaUpload = {
+      id: randomUUID(),
+      ...upload,
+      uploadedAt: new Date(),
+    };
+    
+    this.mediaUploads.set(mediaUpload.id, mediaUpload);
+    return mediaUpload;
+  }
+
+  async updateMediaUpload(id: string, upload: Partial<InsertMediaUpload>): Promise<MediaUpload | undefined> {
+    const existing = this.mediaUploads.get(id);
+    if (!existing) return undefined;
+    
+    const updated: MediaUpload = { ...existing, ...upload };
+    this.mediaUploads.set(id, updated);
+    return updated;
+  }
+
+  async deleteMediaUpload(id: string): Promise<boolean> {
+    return this.mediaUploads.delete(id);
   }
 }
 

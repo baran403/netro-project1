@@ -21,6 +21,7 @@ import NewsDetail from "@/pages/news/detail";
 import Contact from "@/pages/contact";
 import NotFound from "@/pages/not-found";
 import ReferencesAdmin from "@/pages/admin/references-admin";
+import { AdminPanel } from "@/pages/admin";
 
 function Router() {
   return (
@@ -49,6 +50,7 @@ function Router() {
           <Route path="/referanslar" component={References} />
           
           {/* Admin Routes */}
+          <Route path="/admin" component={AdminPanel} />
           <Route path="/admin/referanslar" component={ReferencesAdmin} />
           
           {/* News */}
