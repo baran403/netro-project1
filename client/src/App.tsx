@@ -20,6 +20,7 @@ import NewsIndex from "@/pages/news/index";
 import NewsDetail from "@/pages/news/detail";
 import Contact from "@/pages/contact";
 import NotFound from "@/pages/not-found";
+import ReferencesAdmin from "@/pages/admin/references-admin";
 
 function Router() {
   return (
@@ -46,6 +47,9 @@ function Router() {
           
           {/* References */}
           <Route path="/referanslar" component={References} />
+          
+          {/* Admin Routes */}
+          <Route path="/admin/referanslar" component={ReferencesAdmin} />
           
           {/* News */}
           <Route path="/haberler" component={NewsIndex} />

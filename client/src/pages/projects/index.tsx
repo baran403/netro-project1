@@ -10,7 +10,6 @@ export default function ProjectsIndex() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   const { data: projects, isLoading } = useQuery<Project[]>({
-    queryKey: ['/api/projects', selectedCategory !== 'all' ? `?category=${selectedCategory}` : ''],
     queryKey: selectedCategory === 'all' ? ['/api/projects'] : ['/api/projects', { category: selectedCategory }],
   });
 

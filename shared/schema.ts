@@ -40,6 +40,45 @@ export const contacts = pgTable("contacts", {
   createdAt: timestamp("created_at").default(sql`now()`),
 });
 
+// References page configuration and content
+export const referencesConfig = pgTable("references_config", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pageTitle: text("page_title").notNull().default("Referanslarımız"),
+  pageIntro: text("page_intro").notNull().default("Türkiye'nin önde gelen kuruluşları bizimle çalışmayı tercih ediyor"),
+  layoutType: text("layout_type").notNull().default("grid"), // 'grid' | 'slider'
+  sliderAutoplay: boolean("slider_autoplay").default(false),
+  sliderSpeed: text("slider_speed").default("3000"), // milliseconds
+  ctaButtonText: text("cta_button_text").notNull().default("Teklif İsteyin"),
+  ctaButtonUrl: text("cta_button_url").notNull().default("/iletisim"),
+  ctaButtonStyle: text("cta_button_style").default("primary"), // 'primary' | 'secondary' | 'outline'
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").default(sql`now()`),
+  updatedAt: timestamp("updated_at").default(sql`now()`),
+});
+
+// Reference cards/items
+export const referenceCards = pgTable("reference_cards", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  image: text("image"), // URL or path to image
+  imageAlt: text("image_alt"),
+  linkUrl: text("link_url"),
+  category: text("category").notNull(), // 'testimonial' | 'client' | 'certificate' | 'achievement'
+  isActive: boolean("is_active").default(true),
+  sortOrder: text("sort_order").default("0"),
+  metadata: json("metadata").$type<{
+    company?: string;
+    position?: string;
+    rating?: number;
+    value?: string;
+    icon?: string;
+    color?: string;
+  }>(),
+  createdAt: timestamp("created_at").default(sql`now()`),
+  updatedAt: timestamp("updated_at").default(sql`now()`),
+});
+
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
   createdAt: true,
@@ -55,12 +94,28 @@ export const insertContactSchema = createInsertSchema(contacts).omit({
   createdAt: true,
 });
 
+export const insertReferencesConfigSchema = createInsertSchema(referencesConfig).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertReferenceCardSchema = createInsertSchema(referenceCards).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type Project = typeof projects.$inferSelect;
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type News = typeof news.$inferSelect;
 export type InsertNews = z.infer<typeof insertNewsSchema>;
 export type Contact = typeof contacts.$inferSelect;
 export type InsertContact = z.infer<typeof insertContactSchema>;
+export type ReferencesConfig = typeof referencesConfig.$inferSelect;
+export type InsertReferencesConfig = z.infer<typeof insertReferencesConfigSchema>;
+export type ReferenceCard = typeof referenceCards.$inferSelect;
+export type InsertReferenceCard = z.infer<typeof insertReferenceCardSchema>;
 
 // Keep existing user schema for compatibility
 export const users = pgTable("users", {

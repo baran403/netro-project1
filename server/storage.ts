@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Project, type InsertProject, type News, type InsertNews, type Contact, type InsertContact } from "@shared/schema";
+import { type User, type InsertUser, type Project, type InsertProject, type News, type InsertNews, type Contact, type InsertContact, type ReferencesConfig, type InsertReferencesConfig, type ReferenceCard, type InsertReferenceCard } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -22,6 +22,16 @@ export interface IStorage {
   // Contact methods
   getContacts(): Promise<Contact[]>;
   createContact(contact: InsertContact): Promise<Contact>;
+  
+  // References methods
+  getReferencesConfig(): Promise<ReferencesConfig | undefined>;
+  updateReferencesConfig(config: InsertReferencesConfig): Promise<ReferencesConfig>;
+  getReferenceCards(): Promise<ReferenceCard[]>;
+  getReferenceCardsByCategory(category: string): Promise<ReferenceCard[]>;
+  createReferenceCard(card: InsertReferenceCard): Promise<ReferenceCard>;
+  updateReferenceCard(id: string, card: Partial<InsertReferenceCard>): Promise<ReferenceCard | undefined>;
+  deleteReferenceCard(id: string): Promise<boolean>;
+  reorderReferenceCards(ids: string[]): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -29,12 +39,15 @@ export class MemStorage implements IStorage {
   private projects: Map<string, Project>;
   private news: Map<string, News>;
   private contacts: Map<string, Contact>;
+  private referencesConfig: ReferencesConfig | undefined;
+  private referenceCards: Map<string, ReferenceCard>;
 
   constructor() {
     this.users = new Map();
     this.projects = new Map();
     this.news = new Map();
     this.contacts = new Map();
+    this.referenceCards = new Map();
     
     // Initialize with sample data
     this.initializeData();
@@ -132,6 +145,11 @@ export class MemStorage implements IStorage {
     sampleProjects.forEach(project => {
       this.projects.set(project.id, {
         ...project,
+        images: project.images || null,
+        area: project.area || null,
+        client: project.client || null,
+        featured: project.featured || null,
+        completionDate: project.completionDate || null,
         createdAt: new Date()
       });
     });
@@ -170,7 +188,114 @@ export class MemStorage implements IStorage {
     sampleNews.forEach(newsItem => {
       this.news.set(newsItem.id, {
         ...newsItem,
+        image: newsItem.image || null,
+        publishedAt: newsItem.publishedAt || null,
         createdAt: new Date()
+      });
+    });
+
+    // Initialize references config
+    this.referencesConfig = {
+      id: randomUUID(),
+      pageTitle: "Referanslarımız",
+      pageIntro: "Türkiye'nin önde gelen kuruluşları bizimle çalışmayı tercih ediyor",
+      layoutType: "grid",
+      sliderAutoplay: false,
+      sliderSpeed: "3000",
+      ctaButtonText: "Teklif İsteyin",
+      ctaButtonUrl: "/iletisim",
+      ctaButtonStyle: "primary",
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+
+    // Sample reference cards
+    const sampleReferenceCards: (Omit<ReferenceCard, 'id' | 'createdAt' | 'updatedAt'> & { id: string })[] = [
+      {
+        id: '1',
+        title: '150+ Tamamlanan Proje',
+        description: '20 yılda başarıyla teslim edilen projeler',
+        image: null,
+        imageAlt: null,
+        linkUrl: null,
+        category: 'achievement',
+        isActive: true,
+        sortOrder: '1',
+        metadata: {
+          value: '150+',
+          icon: 'Award',
+          color: 'bg-netro-primary'
+        }
+      },
+      {
+        id: '2',
+        title: '%98 Müşteri Memnuniyeti',
+        description: 'Müşterilerimizin memnuniyet oranı',
+        image: null,
+        imageAlt: null,
+        linkUrl: null,
+        category: 'achievement',
+        isActive: true,
+        sortOrder: '2',
+        metadata: {
+          value: '%98',
+          icon: 'Award',
+          color: 'bg-netro-primary'
+        }
+      },
+      {
+        id: '3',
+        title: 'Mehmet Kaya',
+        description: 'Netro İnşaat Grubu ile çalışmak büyük bir memnuniyet verdi. Fabrikamızı zamanında ve kaliteli bir şekilde tamamladılar. Profesyonel yaklaşımları ve çözüm odaklı çalışmaları takdire şayan.',
+        image: null,
+        imageAlt: null,
+        linkUrl: null,
+        category: 'testimonial',
+        isActive: true,
+        sortOrder: '3',
+        metadata: {
+          company: 'Tekno Sanayi A.Ş.',
+          position: 'Genel Müdür',
+          rating: 5
+        }
+      },
+      {
+        id: '4',
+        title: 'Tekno Sanayi A.Ş.',
+        description: 'Endüstriyel üretim tesisi projesinde güvenilir iş ortağımız',
+        image: null,
+        imageAlt: 'Tekno Sanayi A.Ş. Logo',
+        linkUrl: null,
+        category: 'client',
+        isActive: true,
+        sortOrder: '4',
+        metadata: {
+          company: 'Tekno Sanayi A.Ş.'
+        }
+      },
+      {
+        id: '5',
+        title: 'ISO 9001:2015',
+        description: 'Kalite Yönetim Sistemi',
+        image: null,
+        imageAlt: null,
+        linkUrl: null,
+        category: 'certificate',
+        isActive: true,
+        sortOrder: '5',
+        metadata: {
+          icon: 'ISO',
+          color: 'bg-blue-100 text-blue-600'
+        }
+      }
+    ];
+
+    sampleReferenceCards.forEach(card => {
+      this.referenceCards.set(card.id, {
+        ...card,
+        createdAt: new Date(),
+        updatedAt: new Date()
       });
     });
   }
@@ -260,12 +385,116 @@ export class MemStorage implements IStorage {
   async createContact(insertContact: InsertContact): Promise<Contact> {
     const id = randomUUID();
     const contact: Contact = { 
-      ...insertContact, 
+      ...insertContact,
+      phone: insertContact.phone || null,
       id, 
       createdAt: new Date() 
     };
     this.contacts.set(id, contact);
     return contact;
+  }
+
+  // References methods
+  async getReferencesConfig(): Promise<ReferencesConfig | undefined> {
+    return this.referencesConfig;
+  }
+
+  async updateReferencesConfig(config: InsertReferencesConfig): Promise<ReferencesConfig> {
+    if (!this.referencesConfig) {
+      const id = randomUUID();
+      this.referencesConfig = {
+        ...config,
+        sliderAutoplay: config.sliderAutoplay || null,
+        sliderSpeed: config.sliderSpeed || null,
+        ctaButtonStyle: config.ctaButtonStyle || null,
+        isActive: config.isActive || null,
+        id,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+    } else {
+      this.referencesConfig = {
+        ...this.referencesConfig,
+        ...config,
+        sliderAutoplay: config.sliderAutoplay ?? this.referencesConfig.sliderAutoplay,
+        sliderSpeed: config.sliderSpeed ?? this.referencesConfig.sliderSpeed,
+        ctaButtonStyle: config.ctaButtonStyle ?? this.referencesConfig.ctaButtonStyle,
+        isActive: config.isActive ?? this.referencesConfig.isActive,
+        updatedAt: new Date()
+      };
+    }
+    return this.referencesConfig;
+  }
+
+  async getReferenceCards(): Promise<ReferenceCard[]> {
+    return Array.from(this.referenceCards.values())
+      .filter(card => card.isActive)
+      .sort((a, b) => parseInt(a.sortOrder || '0') - parseInt(b.sortOrder || '0'));
+  }
+
+  async getReferenceCardsByCategory(category: string): Promise<ReferenceCard[]> {
+    return Array.from(this.referenceCards.values())
+      .filter(card => card.category === category && card.isActive)
+      .sort((a, b) => parseInt(a.sortOrder || '0') - parseInt(b.sortOrder || '0'));
+  }
+
+  async createReferenceCard(card: InsertReferenceCard): Promise<ReferenceCard> {
+    const id = randomUUID();
+    const newCard: ReferenceCard = {
+      ...card,
+      image: card.image || null,
+      imageAlt: card.imageAlt || null,
+      linkUrl: card.linkUrl || null,
+      isActive: card.isActive || null,
+      sortOrder: card.sortOrder || null,
+      metadata: card.metadata || null,
+      id,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    this.referenceCards.set(id, newCard);
+    return newCard;
+  }
+
+  async updateReferenceCard(id: string, cardUpdate: Partial<InsertReferenceCard>): Promise<ReferenceCard | undefined> {
+    const existingCard = this.referenceCards.get(id);
+    if (!existingCard) return undefined;
+
+    const updatedCard: ReferenceCard = {
+      ...existingCard,
+      ...cardUpdate,
+      image: cardUpdate.image ?? existingCard.image,
+      imageAlt: cardUpdate.imageAlt ?? existingCard.imageAlt,
+      linkUrl: cardUpdate.linkUrl ?? existingCard.linkUrl,
+      isActive: cardUpdate.isActive ?? existingCard.isActive,
+      sortOrder: cardUpdate.sortOrder ?? existingCard.sortOrder,
+      metadata: cardUpdate.metadata ?? existingCard.metadata,
+      updatedAt: new Date()
+    };
+    this.referenceCards.set(id, updatedCard);
+    return updatedCard;
+  }
+
+  async deleteReferenceCard(id: string): Promise<boolean> {
+    return this.referenceCards.delete(id);
+  }
+
+  async reorderReferenceCards(ids: string[]): Promise<boolean> {
+    try {
+      ids.forEach((id, index) => {
+        const card = this.referenceCards.get(id);
+        if (card) {
+          this.referenceCards.set(id, {
+            ...card,
+            sortOrder: (index + 1).toString(),
+            updatedAt: new Date()
+          });
+        }
+      });
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 
