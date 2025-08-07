@@ -1,0 +1,69 @@
+Analyze every feature and visual detail of the website https://www.etimangroup.com/ with great care. Do not miss even the smallest detail—study the site thoroughly, including all navigation, structure, user interface elements, content types, visual styles, and interactive components.
+
+Your goal:
+Recreate a website with the same structure, content flow, and user experience, but instead of Etiman Group, base it on a fictional company called “Netro” with the same sectoral profile (construction, project development, engineering).
+All text, project names, and company information must be adapted for Netro (you can invent plausible projects, values, history, etc.). Use fluent, business-level English in all copywriting.
+
+Critical Requirements:
+
+Pages & Navigation
+
+Home (with a hero banner, quick introduction, key sections overview)
+
+About/Corporate (including: Company Profile, Vision & Mission, Quality Policy, Careers)
+
+Activities/Services (list Netro’s main service areas)
+
+Projects (separated into “Ongoing Projects” and “Completed Projects”)
+
+Project Detail Pages (with gallery, project info, navigation between projects)
+
+References
+
+News
+
+Contact (address, phone, email, contact form)
+
+Visual Elements
+
+For every visual used on the site, create an /images/ directory.
+
+Structure it with subfolders for each section/page (e.g. /images/hero/, /images/about/, /images/projects/, /images/projects/project-slug/, /images/logo/).
+
+Placeholders or referenced images should be clearly organized for each site section.
+
+Content Structure
+
+All textual content must be replaced with original, English-language copy tailored for Netro.
+
+Invent realistic project names, locations, clients, and detailed descriptions for at least 6–8 projects.
+
+Write engaging About/Corporate, Vision & Mission, and Quality Policy sections.
+
+Prepare reference client/company names for the References page.
+
+Add 2–3 fictional news items.
+
+For Careers, include a brief call to action for job applicants.
+
+UI/UX Details
+
+Header and footer must include company logo (Netro), main navigation, contact info, and social media icons.
+
+Project lists must feature thumbnails, titles, and short descriptions.
+
+Project detail pages must offer image galleries and all project details.
+
+Contact page should have a working contact form structure (fields: name, email, message).
+
+All site sections must be easily navigable.
+
+Ensure responsive, modern design practices throughout.
+
+Extra Attention
+
+Replicate all small UI elements from the reference site: buttons, hover states, breadcrumb navigation, previous/next project links, etc.
+
+Ensure SEO-friendly structure and proper HTML semantics.
+
+All content and image assets should be organized and named consistently.
