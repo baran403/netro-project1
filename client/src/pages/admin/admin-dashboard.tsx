@@ -81,20 +81,32 @@ export function AdminDashboard() {
 
   const { data: siteContent, isLoading } = useQuery({
     queryKey: ['/api/admin/content'],
-    queryFn: () => fetch('/api/admin/content', {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('admin_token')}`
+    queryFn: async () => {
+      const response = await fetch('/api/admin/content', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('admin_token')}`
+        }
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch content');
       }
-    }).then(res => res.json())
+      return response.json();
+    }
   });
 
   const { data: mediaFiles } = useQuery({
     queryKey: ['/api/admin/media'],
-    queryFn: () => fetch('/api/admin/media', {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('admin_token')}`
+    queryFn: async () => {
+      const response = await fetch('/api/admin/media', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('admin_token')}`
+        }
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch media');
       }
-    }).then(res => res.json())
+      return response.json();
+    }
   });
 
   if (selectedPage) {

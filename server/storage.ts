@@ -51,14 +51,15 @@ export interface IStorage {
   reorderReferenceCards(ids: string[]): Promise<boolean>;
   
   // Site content methods for admin panel
+  getAllSiteContent(): Promise<SiteContent[]>;
   getSiteContent(pageKey: string): Promise<SiteContent | undefined>;
   updateSiteContent(pageKey: string, content: InsertSiteContent['content']): Promise<SiteContent>;
-  getAllSiteContent(): Promise<SiteContent[]>;
   
-  // Media upload methods
-  getMediaUploads(pageKey?: string): Promise<MediaUpload[]>;
-  createMediaUpload(upload: InsertMediaUpload): Promise<MediaUpload>;
-  updateMediaUpload(id: string, upload: Partial<InsertMediaUpload>): Promise<MediaUpload | undefined>;
+  // Media upload methods for admin panel
+  getAllMediaUploads(): Promise<MediaUpload[]>;
+  getMediaUpload(id: string): Promise<MediaUpload | undefined>;
+  createMediaUpload(media: InsertMediaUpload): Promise<MediaUpload>;
+  updateMediaUpload(id: string, media: Partial<InsertMediaUpload>): Promise<MediaUpload | undefined>;
   deleteMediaUpload(id: string): Promise<boolean>;
 }
 
@@ -376,7 +377,12 @@ export class MemStorage implements IStorage {
   async createProject(insertProject: InsertProject): Promise<Project> {
     const id = randomUUID();
     const project: Project = { 
-      ...insertProject, 
+      ...insertProject,
+      images: insertProject.images || null,
+      completionDate: insertProject.completionDate || null,
+      area: insertProject.area || null,
+      client: insertProject.client || null,
+      featured: insertProject.featured || null,
       id, 
       createdAt: new Date() 
     };
@@ -398,7 +404,8 @@ export class MemStorage implements IStorage {
   async createNews(insertNews: InsertNews): Promise<News> {
     const id = randomUUID();
     const news: News = { 
-      ...insertNews, 
+      ...insertNews,
+      image: insertNews.image || null,
       id, 
       createdAt: new Date(),
       publishedAt: insertNews.publishedAt || new Date()
@@ -479,7 +486,7 @@ export class MemStorage implements IStorage {
       linkUrl: card.linkUrl || null,
       isActive: card.isActive || null,
       sortOrder: card.sortOrder || null,
-      metadata: card.metadata || null,
+      metadata: card.metadata as any || null,
       id,
       createdAt: new Date(),
       updatedAt: new Date()
@@ -500,7 +507,7 @@ export class MemStorage implements IStorage {
       linkUrl: cardUpdate.linkUrl ?? existingCard.linkUrl,
       isActive: cardUpdate.isActive ?? existingCard.isActive,
       sortOrder: cardUpdate.sortOrder ?? existingCard.sortOrder,
-      metadata: cardUpdate.metadata ?? existingCard.metadata,
+      metadata: cardUpdate.metadata as any ?? existingCard.metadata,
       updatedAt: new Date()
     };
     this.referenceCards.set(id, updatedCard);
@@ -539,7 +546,8 @@ export class MemStorage implements IStorage {
     const siteContent: SiteContent = {
       id: existing?.id || randomUUID(),
       pageKey,
-      content,
+      content: content as any,
+      createdAt: existing?.createdAt || new Date(),
       updatedAt: new Date(),
     };
     
@@ -551,20 +559,24 @@ export class MemStorage implements IStorage {
     return Array.from(this.siteContent.values());
   }
 
-  // Media upload methods
-  async getMediaUploads(pageKey?: string): Promise<MediaUpload[]> {
-    const uploads = Array.from(this.mediaUploads.values());
-    if (pageKey) {
-      return uploads.filter(upload => upload.pageKey === pageKey);
-    }
-    return uploads;
+  // Media upload methods for admin panel
+  async getAllMediaUploads(): Promise<MediaUpload[]> {
+    return Array.from(this.mediaUploads.values());
+  }
+
+  async getMediaUpload(id: string): Promise<MediaUpload | undefined> {
+    return this.mediaUploads.get(id);
   }
 
   async createMediaUpload(upload: InsertMediaUpload): Promise<MediaUpload> {
     const mediaUpload: MediaUpload = {
       id: randomUUID(),
       ...upload,
-      uploadedAt: new Date(),
+      pageKey: upload.pageKey || null,
+      fileSize: upload.fileSize || null,
+      altText: upload.altText || null,
+      usageContext: upload.usageContext || null,
+      uploadedAt: new Date()
     };
     
     this.mediaUploads.set(mediaUpload.id, mediaUpload);

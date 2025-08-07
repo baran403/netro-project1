@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -63,11 +63,18 @@ export function AdminContentEditor({ pageKey, onBack }: AdminContentEditorProps)
 
   const { data: content, isLoading } = useQuery({
     queryKey: ['/api/admin/content', pageKey],
-    queryFn: () => fetch(`/api/admin/content/${pageKey}`, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('admin_token')}`
+    queryFn: async () => {
+      const response = await fetch(`/api/admin/content/${pageKey}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('admin_token')}`
+        }
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch content');
       }
-    }).then(res => res.json())
+      const data = await response.json();
+      return data;
+    }
   });
 
   const updateContentMutation = useMutation({
@@ -107,6 +114,18 @@ export function AdminContentEditor({ pageKey, onBack }: AdminContentEditorProps)
     defaultValues: content?.content || defaultPageContent[pageKey as keyof typeof defaultPageContent] || { sections: [] },
   });
 
+  // Reset form when content loads
+  useEffect(() => {
+    if (content?.content) {
+      form.reset(content.content);
+    } else {
+      const defaultContent = defaultPageContent[pageKey as keyof typeof defaultPageContent];
+      if (defaultContent) {
+        form.reset(defaultContent);
+      }
+    }
+  }, [content, pageKey, form]);
+
   const { watch, setValue, getValues } = form;
   const watchedContent = watch();
 
@@ -130,7 +149,7 @@ export function AdminContentEditor({ pageKey, onBack }: AdminContentEditorProps)
 
   const removeSection = (index: number) => {
     const sections = getValues('sections') || [];
-    setValue('sections', sections.filter((_, i) => i !== index));
+    setValue('sections', sections.filter((_: any, i: number) => i !== index));
   };
 
   const moveSection = (index: number, direction: 'up' | 'down') => {

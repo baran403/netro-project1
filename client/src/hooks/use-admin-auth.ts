@@ -91,14 +91,20 @@ export function useAdminAuth() {
     }
   };
 
-  const makeAuthenticatedRequest = (url: string, options?: RequestInit) => {
-    return apiRequest(url, {
+  const makeAuthenticatedRequest = async (url: string, options?: RequestInit) => {
+    const response = await fetch(url, {
       ...options,
       headers: {
         ...options?.headers,
         'Authorization': `Bearer ${token}`,
       },
     });
+
+    if (!response.ok) {
+      throw new Error(`${response.status}: ${await response.text()}`);
+    }
+
+    return response.json();
   };
 
   return {

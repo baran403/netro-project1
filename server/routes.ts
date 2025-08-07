@@ -321,8 +321,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get media uploads
   app.get("/api/admin/media", requireAuth, async (req, res) => {
     try {
-      const { pageKey } = req.query;
-      const media = await storage.getMediaUploads(pageKey as string);
+      const media = await storage.getAllMediaUploads();
       res.json(media);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch media" });
